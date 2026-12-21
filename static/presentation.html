@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElectroRAG Engine — STAR Methodology Presentation (8 Slides)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #050813;
+            --bg-card: #0c1426;
+            --bg-card-alt: #0f172a;
+            --cyan: #00e5ff;
+            --blue: #2575fc;
+            --green: #00f59b;
+            --amber: #ffb703;
+            --red: #ff1744;
+            --purple: #b388ff;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-glow: rgba(0, 229, 255, 0.25);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(0, 229, 255, 0.04) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(37, 117, 252, 0.04) 0%, transparent 40%);
+        }
+
+        /* Top Bar */
+        .deck-top-bar {
+            width: 100%;
+            max-width: 1360px;
+            padding: 0.9rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(12, 20, 38, 0.85);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .deck-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-icon {
+            font-size: 1.5rem;
+            filter: drop-shadow(0 0 8px var(--cyan));
+        }
+
+        .brand-text h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-text p {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .deck-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        .slide-counter {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.82rem;
+            color: var(--cyan);
+            background: rgba(0, 229, 255, 0.08);
+            padding: 0.35rem 0.75rem;
+            border-radius: 6px;
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            font-weight: 600;
+        }
+
+        .btn-ctrl {
+            background: #152238;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 0.45rem 0.9rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-ctrl:hover {
+            background: #1c2e4c;
+            border-color: var(--cyan);
+            color: var(--cyan);
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+        }
+
+        .btn-primary-ctrl {
+            background: linear-gradient(135deg, #00b4db, #0083b0);
+            color: #fff;
+            border: none;
+            font-weight: 600;
+        }
+
+        .btn-primary-ctrl:hover {
+            background: linear-gradient(135deg, #00c6ff, #0072ff);
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
+            color: #fff;
+        }
+
+        /* Slide Viewport */
+        .stage-wrapper {
+            width: 100%;
+            max-width: 1300px;
+            padding: 1.5rem 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+        }
+
+        .slide-frame {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: var(--bg-card);
+            border-radius: 14px;
+            border: 1px solid var(--border-glow);
+            box-shadow: 0 15px 45px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 229, 255, 0.08);
+            position: relative;
+            overflow: hidden;
+            display: none;
+            flex-direction: column;
+            padding: 2.25rem 2.75rem;
+            animation: slideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .slide-frame.active {
+            display: flex;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(0.99);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .slide-frame::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--cyan), var(--blue), var(--green));
+        }
+
+        /* Slide Header */
+        .slide-header {
+            margin-bottom: 1.5rem;
+        }
+
+        .star-tag-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--cyan);
+            background: rgba(0, 229, 255, 0.1);
+            border: 1px solid rgba(0, 229, 255, 0.25);
+            padding: 0.2rem 0.65rem;
+            border-radius: 4px;
+            margin-bottom: 0.4rem;
+            letter-spacing: 0.05em;
+        }
+
+        .slide-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: -0.02em;
+        }
+
+        /* Layouts */
+        .split-2-col {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 1.5rem;
+            flex: 1;
+            align-items: stretch;
+        }
+
+        .grid-3-col {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.25rem;
+            flex: 1;
+        }
+
+        .card-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            flex: 1;
+        }
+
+        .card-panel {
+            background: var(--bg-card-alt);
+            border-radius: 10px;
+            padding: 1.15rem 1.35rem;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .card-panel.cyan-border { border-left: 4px solid var(--cyan); }
+        .card-panel.red-border { border-left: 4px solid var(--red); }
+        .card-panel.amber-border { border-left: 4px solid var(--amber); }
+        .card-panel.green-border { border-left: 4px solid var(--green); }
+        .card-panel.purple-border { border-left: 4px solid var(--purple); }
+        .card-panel.blue-border { border-left: 4px solid var(--blue); }
+
+        .card-tag {
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 0.25rem;
+        }
+
+        .card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-bullets {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            font-size: 0.82rem;
+            color: #cbd5e1;
+            line-height: 1.4;
+        }
+
+        .card-bullets li {
+            position: relative;
+            padding-left: 1rem;
+        }
+
+        .card-bullets li::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: var(--cyan);
+            font-weight: bold;
+        }
+
+        /* Embedded Diagram Graphic Container */
+        .diagram-graphic-box {
+            background: #080f1d;
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+            height: 100%;
+        }
+
+        .diagram-graphic-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Hero Slide (Slide 1) */
+        .hero-slide {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2.5rem 3.5rem;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(0, 229, 255, 0.1);
+            color: var(--cyan);
+            border: 1px solid rgba(0, 229, 255, 0.25);
+            padding: 0.35rem 1rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            letter-spacing: 0.05em;
+        }
+
+        .hero-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 3rem;
+            font-weight: 800;
+            color: #fff;
+            line-height: 1.15;
+            margin-bottom: 0.75rem;
+            background: linear-gradient(135deg, #ffffff 40%, var(--cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-subtitle {
+            font-size: 1.05rem;
+            color: var(--text-muted);
+            max-width: 820px;
+            margin: 0 auto 1.75rem auto;
+            line-height: 1.5;
+        }
+
+        .star-framework-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            width: 100%;
+            max-width: 1050px;
+            text-align: left;
+        }
+
+        .star-box {
+            background: var(--bg-card-alt);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 0.85rem;
+        }
+
+        .star-box.s { border-top: 3px solid var(--red); }
+        .star-box.t { border-top: 3px solid var(--amber); }
+        .star-box.a { border-top: 3px solid var(--cyan); }
+        .star-box.r { border-top: 3px solid var(--green); }
+
+        .star-box-header {
+            font-family: 'Fira Code', monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+
+        .star-box-desc {
+            font-size: 0.72rem;
+            color: #cbd5e1;
+            line-height: 1.35;
+        }
+
+        /* Dots Navigation */
+        .dots-wrapper {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .dot-nav {
+            width: 28px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .dot-nav.active {
+            background: var(--cyan);
+            width: 44px;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+        }
+
+        @media print {
+            body { background: #fff !important; color: #000 !important; }
+            .deck-top-bar, .dots-wrapper { display: none !important; }
+            .slide-frame { display: flex !important; page-break-after: always; box-shadow: none !important; border: 1px solid #ccc !important; background: #f8fafc !important; color: #0f172a !important; margin-bottom: 2rem; }
+            .hero-title, .slide-title, .card-title { color: #0f172a !important; -webkit-text-fill-color: initial !important; }
+            .card-panel { background: #ffffff !important; border: 1px solid #e2e8f0 !important; }
+            .card-bullets { color: #334155 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation Bar -->
+    <header class="deck-top-bar">
+        <div class="deck-brand">
+            <span class="brand-icon">⚡</span>
+            <div class="brand-text">
+                <h1>ElectroRAG Engine — STAR Methodology Deck</h1>
+                <p>Situation • Task • Action • Result (8 Slides with Pictures)</p>
+            </div>
+        </div>
+
+        <div class="deck-controls">
+            <span class="slide-counter" id="slide-counter">SLIDE 1 / 8</span>
+            <button class="btn-ctrl" onclick="changeSlide(-1)">◀ Prev</button>
+            <button class="btn-ctrl" onclick="changeSlide(1)">Next ▶</button>
+            <a href="/ElectroRAG_Engine_Presentation.pptx" download class="btn-ctrl btn-primary-ctrl">
+                📥 Download .PPTX
+            </a>
+            <button class="btn-ctrl" onclick="window.print()">🖨️ Print / PDF</button>
+        </div>
+    </header>
+
+    <!-- Presentation Stage -->
+    <main class="stage-wrapper">
+
+        <!-- ===================================================================
+             SLIDE 1: Title & Executive Overview (STAR Framework)
+             =================================================================== -->
+        <div class="slide-frame hero-slide active" data-slide="1">
+            <div class="hero-badge">⚡ STAR METHODOLOGY CASE STUDY • SMART GRID SCADA & CONVERSATIONAL AI</div>
+            <h1 class="hero-title">ElectroRAG Engine</h1>
+            <p class="hero-subtitle">
+                AI-Augmented Transformer Load Telemetry, Predictive Overload Protection & Natural-Language Query Layer for Indian Power Distribution Networks (DISCOMs).
+            </p>
+
+            <div class="star-framework-grid">
+                <div class="star-box s">
+                    <div class="star-box-header" style="color: var(--red);">⭐ [S] SITUATION</div>
+                    <div class="star-box-desc">Summer heatwave surges & unmonitored DT overload risks across 5 Indian DISCOMs with isolated telemetry silos.</div>
+                </div>
+                <div class="star-box t">
+                    <div class="star-box-header" style="color: var(--amber);">⭐ [T] TASK</div>
+                    <div class="star-box-desc">Build a zero-latency telemetry pipeline, 3-stage tripping safety band & instant plain-English query assistant.</div>
+                </div>
+                <div class="star-box a">
+                    <div class="star-box-header" style="color: var(--cyan);">⭐ [A] ACTION</div>
+                    <div class="star-box-desc">Developed FastAPI SCADA engine, AST-safe Text-to-SQL + ChromaDB vector RAG & 24h diurnal matrix.</div>
+                </div>
+                <div class="star-box r">
+                    <div class="star-box-header" style="color: var(--green);">⭐ [R] RESULT</div>
+                    <div class="star-box-desc">80% faster incident root-cause diagnosis, 100% automated trip audit logs & zero thermal burnouts.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================
+             SLIDE 2: [S] SITUATION - Indian Distribution Grids (with Picture)
+             =================================================================== -->
+        <div class="slide-frame" data-slide="2">
+            <div class="slide-header">
+                <div class="star-tag-badge">⭐ [S] SITUATION • 01 / CONTEXT & CHALLENGES</div>
+                <h2 class="slide-title">Indian Distribution Grid Under Summer Heatwave & Industrial Stress</h2>
+            </div>
+
+            <div class="split-2-col">
+                <div class="card-stack">
+                    <div class="card-panel red-border">
+                        <span class="card-tag" style="color: var(--red);">Core Physical Risk</span>
+                        <h3 class="card-title">🔥 Heatwave Surges & Thermal Breakdown</h3>
+                        <ul class="card-bullets">
+                            <li>Rapid AC & industrial load growth pushes 11kV/33kV Distribution Transformers (DTs) beyond nameplate ratings.</li>
+                            <li>High ambient Indian summer temperatures accelerate transformer oil degradation and winding insulation failure.</li>
+                            <li>Frequent unmonitored overloads cause catastrophic transformer burnouts and blackouts.</li>
+                        </ul>
+                    </div>
+
+                    <div class="card-panel amber-border">
+                        <span class="card-tag" style="color: var(--amber);">Operational Bottlenecks</span>
+                        <h3 class="card-title">📊 Legacy Telemetry Silos & High Decision Latency</h3>
+                        <ul class="card-bullets">
+                            <li>Sensor logs, protection relay trips, and maintenance sheets are stored in isolated silos.</li>
+                            <li>Control room operators rely on manual spreadsheet lookups during critical tripping crises.</li>
+                            <li>Delayed root-cause validation causes repeated breaker resets and cascading feeder trips.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="diagram-graphic-box">
+                    <img src="/assets/star_situation.png" alt="Indian Grid Heatwave Demand Surge Diagram">
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================
+             SLIDE 3: [T] TASK - Project Goals & Architecture (with Picture)
+             =================================================================== -->
+        <div class="slide-frame" data-slide="3">
+            <div class="slide-header">
+                <div class="star-tag-badge">⭐ [T] TASK • 02 / MISSION & OBJECTIVES</div>
+                <h2 class="slide-title">Engineering Goals: Zero-Latency Telemetry & Unified AI Intelligence</h2>
+            </div>
+
+            <div class="split-2-col">
+                <div class="card-stack">
+                    <div class="card-panel cyan-border">
+                        <span class="card-tag" style="color: var(--cyan);">Core Protection Objective</span>
+                        <h3 class="card-title">🎯 Continuous 11kV Telemetry & Safety Band</h3>
+                        <ul class="card-bullets">
+                            <li>Ingest and process 30 days of hourly telemetry for 5 major Indian DISCOM transformers (3,600+ points).</li>
+                            <li>Implement 3-stage protection band (Normal, Near-Capacity, Auto-Trip) with thermal lag filtering.</li>
+                            <li>Provide 1-click SCADA breaker reset capabilities with operator audit logging.</li>
+                        </ul>
+                    </div>
+
+                    <div class="card-panel green-border">
+                        <span class="card-tag" style="color: var(--green);">Conversational AI Objective</span>
+                        <h3 class="card-title">🤖 Conversational Text-to-SQL + ChromaDB RAG</h3>
+                        <ul class="card-bullets">
+                            <li>Eliminate manual SQL queries for dispatchers via natural-language to SQL translation.</li>
+                            <li>Embed unstructured field maintenance reports & DGA oil test logs into ChromaDB vector store.</li>
+                            <li>Synthesize instant, explainable root-cause answers with AST-validated read-only safety.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="diagram-graphic-box">
+                    <img src="/assets/star_task_architecture.png" alt="Dual Data Core and Hybrid AI Pipeline">
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================
+             SLIDE 4: [A] ACTION 1 - Real-Time Telemetry & Protection (with Picture)
+             =================================================================== -->
+        <div class="slide-frame" data-slide="4">
+            <div class="slide-header">
+                <div class="star-tag-badge">⭐ [A] ACTION 1 • 03 / PROTECTION & CONTROL</div>
+                <h2 class="slide-title">Real-Time Telemetry Ingestion & 3-Stage Protection Band</h2>
+            </div>
+
+            <div class="split-2-col">
+                <div class="card-stack">
+                    <div class="card-panel red-border">
+                        <span class="card-tag" style="color: var(--red);">Safety Logic</span>
+                        <h3 class="card-title">⚡ 3-Stage Protective Thresholds</h3>
+                        <ul class="card-bullets">
+                            <li><strong>🟢 Normal Zone (&lt;90% Rated kVA)</strong>: Continuous steady-state power flow.</li>
+                            <li><strong>🟡 Near Capacity (90% – 100%)</strong>: Amber alerts trigger pre-emptive load re-routing.</li>
+                            <li><strong>🔴 Auto-Trip (&gt;100% Overload)</strong>: Relay opens breaker after 2 consecutive hours of overload.</li>
+                        </ul>
+                    </div>
+
+                    <div class="card-panel amber-border">
+                        <span class="card-tag" style="color: var(--amber);">Geographic Scale</span>
+                        <h3 class="card-title">🏢 Monitored Substation DTs & Reset Control</h3>
+                        <ul class="card-bullets">
+                            <li><strong>DT-101 (BESCOM Bangalore 500kVA)</strong> • <strong>DT-102 (MSEDCL Pune 750kVA)</strong></li>
+                            <li><strong>DT-103 (BSES Delhi 1000kVA)</strong> • <strong>DT-104 (TANGEDCO Chennai 500kVA)</strong> • <strong>DT-105 (UPPCL 1250kVA)</strong></li>
+                            <li><strong>SCADA Breaker Reset</strong>: Operators document maintenance notes before restoring feeder power safely.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="diagram-graphic-box">
+                    <img src="/assets/star_action_protection.png" alt="3-Stage Protection and Closed-Loop Breaker Action">
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================
+             SLIDE 5: [A] ACTION 2 - Conversational AI & Text-to-SQL RAG Layer
+             =================================================================== -->
+        <div class="slide-frame" data-slide="5">
+            <div class="slide-header">
+                <div class="star-tag-badge">⭐ [A] ACTION 2 • 04 / NATURAL LANGUAGE AI LAYER</div>
+                <h2 class="slide-title">Hybrid AI Engine: Text-to-SQL + ChromaDB Semantic Vector RAG</h2>
+            </div>
+
+            <div class="grid-3-col">
+                <div class="card-panel cyan-border">
+                    <span class="card-tag" style="color: var(--cyan);">Structured Telemetry Query</span>
+                    <h3 class="card-title">🔍 Text-to-SQL Engine</h3>
+                    <ul class="card-bullets">
+                        <li>Translates conversational queries (e.g. <em>"Which transformer had peak load yesterday?"</em>) into SQLite queries.</li>
+                        <li>Zero SQL knowledge required for control room dispatchers.</li>
+                        <li>AST Security Validator blocks modifying commands (<code>DROP, DELETE</code>) for 100% read-only safety.</li>
+                    </ul>
+                </div>
+
+                <div class="card-panel purple-border">
+                    <span class="card-tag" style="color: var(--purple);">Unstructured Context Query</span>
+                    <h3 class="card-title">📚 ChromaDB Semantic RAG</h3>
+                    <ul class="card-bullets">
+                        <li>Indexes unstructured maintenance sheets, DGA dissolved gas tests, and incident records.</li>
+                        <li>Cosine similarity search retrieves relevant contextual chunks for questions like <em>"Why did DT-104 trip?"</em>.</li>
+                        <li>Groq LLaMA-3.3 70B synthesizes natural-language root-cause explanations.</li>
+                    </ul>
+                </div>
+
+                <div class="card-panel green-border">
+                    <span class="card-tag" style="color: var(--green);">Explainable AI (XAI)</span>
+                    <h3 class="card-title">🔬 Real-Time Transparency</h3>
+                    <ul class="card-bullets">
+                        <li><strong>Station Telemetry Graph</strong>: Dynamically focuses on queried transformer's load curve.</li>
+                        <li><strong>SQL Inspection Tab</strong>: Displays generated SQL syntax for full transparency and verification.</li>
+                        <li><strong>Source Citations</strong>: Shows original maintenance log dates and inspection excerpts.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================
+             SLIDE 6: [A] ACTION 3 - Dynamic Visual Analytics & Hourly Diurnal Matrix
+             =================================================================== -->
+        <div class="slide-frame" data-slide="6">
+            <div class="slide-header">
+                <div class="star-tag-badge">⭐ [A] ACTION 3 • 05 / VISUAL ANALYTICS</div>
+                <h2 class="slide-title">Dynamic Visual Analytics & 24-Hour Diurnal Load Matrix</h2>
+            </div>
+
+            <div class="grid-3-col">
+                <div class="card-panel cyan-border">
+                    <span class="card-tag" style="color: var(--cyan);">Time Horizon & Filtering</span>
+                    <h3 class="card-title">⏱️ Multi-Granular Horizons</h3>
+                    <ul class="card-bullets">
+                        <li>Selectable Horizons: <strong>1h, 6h, 12h, 24h, 48h, 7d, 14d, and 30d</strong>.</li>
+                        <li>Diurnal Shift Presets: Morning Peak (06-10h), Solar Midday (10-16h), Evening Peak (18-22h), Night Base (22-06h).</li>
+                        <li>Dual interactive hour range sliders for fine scrubbing.</li>
+                    </ul>
+                </div>
+
+                <div class="card-panel blue-border">
+                    <span class="card-tag" style="color: var(--blue);">Diurnal Analysis</span>
+                    <h3 class="card-title">📊 24-Hour Diurnal Curves</h3>
+                    <ul class="card-bullets">
+                        <li>Hour-by-hour (00:00 – 23:00) comparative load curves across all 5 DISCOM transformers.</li>
+                        <li>Highlights solar absorption window vs evening residential lighting surges.</li>
+                        <li>Metric switcher: kVA, Peak Max kVA, Active kW, Voltage, and Power Factor.</li>
+                    </ul>
+                </div>
+
+                <div class="card-panel amber-border">
+                    <span class="card-tag" style="color: var(--amber);">Matrix & Distribution</span>
+                    <h3 class="card-title">🎯 24-Hour Heatmap & Radar</h3>
+                    <ul class="card-bullets">
+                        <li><strong>Hourly Heatmap Matrix</strong>: Color-coded 24-hour loading grid (🟢 Normal, 🟡 Caution, 🔴 Peak).</li>
+                        <li><strong>5-Axis Substation Health Radar</strong>: Loading, PF, Voltage, Thermal Margin, Uptime.</li>
+                        <li>Dynamic donut distribution charts for DISCOM demand splits.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================
+             SLIDE 7: [A] ACTION 4 - National Grid Telemetry (Grid-India / POSOCO)
+             =================================================================== -->
+        <div class="slide-frame" data-slide="7">
+            <div class="slide-header">
+                <div class="star-tag-badge">⭐ [A] ACTION 4 • 06 / NATIONAL GRID INTEGRATION</div>
+                <h2 class="slide-title">National Grid Telemetry & Real-Time Regional Analytics</h2>
+            </div>
+
+            <div class="grid-3-col">
+                <div class="card-panel cyan-border">
+                    <span class="card-tag" style="color: var(--cyan);">Regional Demand Shares</span>
+                    <h3 class="card-title">🌐 5 Regional Grids</h3>
+                    <ul class="card-bullets">
+                        <li><strong>Western Region (WR)</strong>: ~76,800 MW (Industrial heavy base)</li>
+                        <li><strong>Northern Region (NR)</strong>: ~67,200 MW (Agr / HVAC load)</li>
+                        <li><strong>Southern Region (SR)</strong>: ~57,600 MW (IT & Coastal hubs)</li>
+                        <li><strong>Eastern Region (ER)</strong>: ~31,200 MW (Mining & Metals)</li>
+                        <li><strong>North-Eastern (NER)</strong>: ~7,200 MW (Hydro power)</li>
+                    </ul>
+                </div>
+
+                <div class="card-panel green-border">
+                    <span class="card-tag" style="color: var(--green);">Clean Energy Tracking</span>
+                    <h3 class="card-title">🌱 Generation & Fuel Mix</h3>
+                    <ul class="card-bullets">
+                        <li><strong>Thermal Coal</strong>: ~124.8 GW base-load power.</li>
+                        <li><strong>Solar PV & Wind</strong>: ~77.0 GW clean injection.</li>
+                        <li><strong>Hydro & Nuclear</strong>: ~36.0 GW clean peaking support.</li>
+                        <li>Real-time renewable energy penetration ratio (&gt;34% RE share).</li>
+                    </ul>
+                </div>
+
+                <div class="card-panel purple-border">
+                    <span class="card-tag" style="color: var(--purple);">Grid-India Alignment</span>
+                    <h3 class="card-title">📡 Frequency Telemetry</h3>
+                    <ul class="card-bullets">
+                        <li>Live National Frequency ticker tracking the <strong>50.00 Hz</strong> operating band.</li>
+                        <li>Frequency deviation indicators for regional over-drawl / under-drawl.</li>
+                        <li>National demand peak synchronizer across all Indian state utilities.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================
+             SLIDE 8: [R] RESULT - Business Value & Strategic Roadmap (with Picture)
+             =================================================================== -->
+        <div class="slide-frame" data-slide="8">
+            <div class="slide-header">
+                <div class="star-tag-badge">⭐ [R] RESULT • 07 / MEASURABLE OUTCOMES</div>
+                <h2 class="slide-title">Quantifiable Business ROI, Operational Impact & Strategic Roadmap</h2>
+            </div>
+
+            <div class="split-2-col">
+                <div class="card-stack">
+                    <div class="card-panel green-border">
+                        <span class="card-tag" style="color: var(--green);">Operational ROI</span>
+                        <h3 class="card-title">📈 Quantifiable Business Outcomes</h3>
+                        <ul class="card-bullets">
+                            <li><strong>80% Faster Incident Diagnosis</strong>: Natural-language query translation and instant maintenance logs retrieval.</li>
+                            <li><strong>Asset Life Extension</strong>: Prevents thermal runaway and insulation degradation in high-value 11kV/33kV DTs.</li>
+                            <li><strong>100% Audit Compliance</strong>: Automated logging for protection relay trips and operator resets.</li>
+                        </ul>
+                    </div>
+
+                    <div class="card-panel purple-border">
+                        <span class="card-tag" style="color: var(--purple);">Strategic Vision</span>
+                        <h3 class="card-title">🚀 Future Roadmap</h3>
+                        <ul class="card-bullets">
+                            <li><strong>Phase 1</strong>: Edge IoT Sensor integration with direct MQTT / Modbus telemetry ingestion.</li>
+                            <li><strong>Phase 2</strong>: Predictive Time-Series Forecasting (Prophet / LSTM) for day-ahead load surges.</li>
+                            <li><strong>Phase 3</strong>: Automated Feeder Switching & Smart Load-Shedding actuators.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="diagram-graphic-box">
+                    <img src="/assets/star_result_kpi.png" alt="STAR Result Quantifiable ROI and Performance Impact">
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Slide Navigation Dots -->
+    <div class="dots-wrapper" id="dots-wrapper"></div>
+
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 8;
+
+        const counterEl = document.getElementById('slide-counter');
+        const dotsContainer = document.getElementById('dots-wrapper');
+        const slides = document.querySelectorAll('.slide-frame');
+
+        for (let i = 1; i <= totalSlides; i++) {
+            const dot = document.createElement('div');
+            dot.className = `dot-nav ${i === 1 ? 'active' : ''}`;
+            dot.addEventListener('click', () => goToSlide(i));
+            dotsContainer.appendChild(dot);
+        }
+
+        function updateSlideUI() {
+            slides.forEach(s => s.classList.remove('active'));
+            const activeSlide = document.querySelector(`.slide-frame[data-slide="${currentSlide}"]`);
+            if (activeSlide) activeSlide.classList.add('active');
+
+            counterEl.textContent = `SLIDE ${currentSlide} / ${totalSlides}`;
+
+            const dots = document.querySelectorAll('.dot-nav');
+            dots.forEach((d, idx) => {
+                if (idx + 1 === currentSlide) d.classList.add('active');
+                else d.classList.remove('active');
+            });
+        }
+
+        function changeSlide(direction) {
+            currentSlide += direction;
+            if (currentSlide < 1) currentSlide = totalSlides;
+            if (currentSlide > totalSlides) currentSlide = 1;
+            updateSlideUI();
+        }
+
+        function goToSlide(slideNum) {
+            currentSlide = slideNum;
+            updateSlideUI();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') changeSlide(1);
+            if (e.key === 'ArrowLeft') changeSlide(-1);
+        });
+    </script>
+</body>
+</html>

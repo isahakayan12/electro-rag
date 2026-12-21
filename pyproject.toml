@@ -1,0 +1,15 @@
+[project]
+name = "electro-rag"
+version = "1.0.0"
+description = "ElectroRAG Engine: Transformer Load Monitoring & Natural-Language Query System"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110.0",
+    "uvicorn>=0.28.0",
+    "groq>=0.5.0",
+    "requests>=2.31.0",
+    "python-dotenv>=1.0.1",
+]
+
+[tool.vercel]
+entrypoint = "api:app"

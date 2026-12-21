@@ -1,0 +1,14 @@
+# Full local dependencies (includes Streamlit dashboard, ChromaDB RAG, and plotting)
+fastapi>=0.110.0
+uvicorn>=0.28.0
+streamlit>=1.32.0
+
+# Data Analysis & Visualization
+pandas>=2.2.0
+plotly>=5.20.0
+
+# RAG & AI Query Layer
+chromadb>=0.4.24
+groq>=0.5.0
+requests>=2.31.0
+python-dotenv>=1.0.1

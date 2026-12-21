@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElectroRAG Engine | Indian Power Grid & DISCOM Transformer Monitoring</title>
+    <meta name="description" content="AI-Powered Electrical Distribution Transformer Load Monitoring, Threshold Tripping, and Text-to-SQL + ChromaDB RAG Query Platform for Indian DISCOMs.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+    <!-- Ambient Electrical Circuit & Substation Grid Background Layer -->
+    <div class="electrical-background-grid">
+        <div class="substation-glow-mesh"></div>
+        <div class="circuit-lines-overlay"></div>
+    </div>
+
+    <!-- ====================================================================
+         AUTHENTICATION LOGIN SCREEN (With Auto-Filled Hardcoded Credentials)
+         ==================================================================== -->
+    <div id="login-overlay" class="login-overlay">
+        <div class="login-card">
+            <!-- Electrical Substation Badge -->
+            <div class="login-header">
+                <div class="login-logo-glow">⚡</div>
+                <h2 class="login-title">DISCOM SCADA Control Portal</h2>
+                <p class="login-subtitle">Indian Electrical Grid & Transformer Load Analytics</p>
+                <div class="login-badge-pill">🔒 Restricted Dispatcher Access</div>
+            </div>
+
+            <!-- Auto-Fill Quick Profiles Banner -->
+            <div class="autofill-banner">
+                <span class="autofill-label">⚡ Click to Auto-Fill Credentials:</span>
+                <div class="autofill-buttons">
+                    <button type="button" class="autofill-btn active" id="autofill-admin-btn">
+                        <span class="btn-role-tag">👑 Admin</span>
+                        <strong>Rajesh Sharma</strong> (Chief SCADA Dispatcher)
+                    </button>
+                    <button type="button" class="autofill-btn" id="autofill-operator-btn">
+                        <span class="btn-role-tag">👷 Operator</span>
+                        <strong>Priya Venkatesh</strong> (Control Engineer)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="login-form">
+                <div class="form-group">
+                    <label for="login-username" class="form-label">Username / Operator ID</label>
+                    <div class="input-icon-wrapper">
+                        <span class="input-icon">👤</span>
+                        <input type="text" id="login-username" class="form-control login-input" placeholder="e.g. admin" value="admin" required autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="login-password" class="form-label">Security Access Key / Password</label>
+                    <div class="input-icon-wrapper">
+                        <span class="input-icon">🔑</span>
+                        <input type="password" id="login-password" class="form-control login-input" placeholder="e.g. grid@admin2026" value="grid@admin2026" required autocomplete="current-password">
+                        <button type="button" id="toggle-password-btn" class="btn-toggle-pwd" title="Show/Hide Password">👁️</button>
+                    </div>
+                </div>
+
+                <div class="login-options-row">
+                    <label class="remember-label">
+                        <input type="checkbox" id="remember-me" checked>
+                        <span>Remember active session</span>
+                    </label>
+                    <span class="clearance-tag" id="current-clearance-tag">Level-4 Clearance</span>
+                </div>
+
+                <button type="submit" id="login-submit-btn" class="btn-primary login-btn">
+                    <span>⚡ Authenticate & Enter Grid SCADA</span>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </button>
+            </form>
+
+            <div class="login-footer-note">
+                <span>🛡️ 256-Bit Encrypted SCADA Session • Grid-India Standard</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Live Indian National Grid Telemetry Ticker -->
+    <div class="national-ticker-bar">
+        <div class="ticker-content">
+            <div class="ticker-item"><span class="ticker-badge">🇮🇳 GRID-INDIA LIVE</span></div>
+            <div class="ticker-item"><span>National Frequency:</span> <strong id="ticker-freq" class="ticker-highlight">50.00 Hz</strong></div>
+            <div class="ticker-item"><span>All-India Demand:</span> <strong id="ticker-demand" class="ticker-highlight">239,450 MW</strong> (<span id="ticker-gw">239.5 GW</span>)</div>
+            <div class="ticker-item"><span>Renewable Energy Share:</span> <strong id="ticker-re" class="ticker-re-text">34.2%</strong> (Solar + Wind: <span id="ticker-re-mw">81,200 MW</span>)</div>
+            <div class="ticker-item"><span class="pulse-dot"></span> <span id="ticker-status" class="ticker-status-text">GRID IN STABLE OPERATING BAND</span></div>
+        </div>
+    </div>
+
+    <!-- Header & Top Navigation -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="brand-group">
+                <div class="brand-icon">⚡</div>
+                <div>
+                    <h1 class="brand-title">ElectroRAG Engine</h1>
+                    <p class="brand-subtitle">Indian DISCOM Smart Grid & Transformer Load Analytics</p>
+                </div>
+            </div>
+            
+            <!-- Dashboard Navigation Tabs -->
+            <nav class="nav-tabs-wrapper">
+                <button class="nav-tab active" data-view="view-live">⚡ Live Grid Monitor</button>
+                <button class="nav-tab" data-view="view-dynamic">📊 Dynamic Charts & Dashboards</button>
+                <button class="nav-tab" data-view="view-history">📅 30-Day Day-by-Day Explorer</button>
+                <button class="nav-tab" data-view="view-national">🇮🇳 National Grid Telemetry</button>
+            </nav>
+
+            <div class="header-actions">
+                <!-- User Profile Session Badge -->
+                <div class="user-session-badge" id="user-session-badge">
+                    <div class="user-avatar">👤</div>
+                    <div class="user-session-info">
+                        <span class="user-session-name" id="user-display-name">Rajesh Sharma</span>
+                        <span class="user-session-role" id="user-display-role">Chief Dispatcher</span>
+                    </div>
+                </div>
+
+                <button id="refresh-all-btn" class="btn-secondary" title="Refresh Telemetry">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                    Refresh
+                </button>
+                <button id="logout-btn" class="btn-logout" title="Exit SCADA Session & Log Out">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    Log Out
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        
+        <!-- ====================================================================
+             VIEW 1: LIVE GRID MONITORING
+             ==================================================================== -->
+        <div id="view-live" class="view-section active">
+            
+            <!-- Live Transformer Status Grid (5 Indian DISCOMs) -->
+            <section class="section-container">
+                <div class="section-header">
+                    <div class="section-title-group">
+                        <h2 class="section-title">🔌 Active Substation Distribution Transformers (DTs)</h2>
+                        <p class="section-description">Real-time telemetry across Bangalore, Pune, Delhi, Chennai, and Noida feeds</p>
+                    </div>
+                    <div class="quick-stats-badge" id="tripped-count-badge">0 Tripped Units</div>
+                </div>
+                
+                <div class="transformer-cards-grid" id="transformer-cards-container">
+                    <div class="loading-placeholder">Loading transformer telemetry...</div>
+                </div>
+            </section>
+
+            <!-- KPI Metrics Row -->
+            <section class="section-container metrics-row">
+                <div class="metric-card">
+                    <div class="metric-icon-box blue-accent">🚨</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Overload Events (7 Days)</span>
+                        <h3 class="metric-value" id="kpi-overloads-7d">--</h3>
+                        <span class="metric-subtext">Peak heatwave load spikes</span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon-box amber-accent">⚠️</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Highest Trip Feeder</span>
+                        <h3 class="metric-value" id="kpi-top-line">--</h3>
+                        <span class="metric-subtext" id="kpi-top-line-count">Evaluating events</span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon-box green-accent">⚡</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Average Power Factor</span>
+                        <h3 class="metric-value" id="kpi-avg-pf">0.93</h3>
+                        <span class="metric-subtext">Optimal standard (>0.90)</span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon-box purple-accent">🏢</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Monitored DISCOMs</span>
+                        <h3 class="metric-value">5 Grids</h3>
+                        <span class="metric-subtext">BESCOM, MSEDCL, BSES, TANGEDCO, UPPCL</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Main Workspace: Chart View + AI Query Assistant -->
+            <div class="workspace-grid">
+                
+                <!-- Left Column: Load Curves & Telemetry Visualizer -->
+                <div class="workspace-card chart-panel">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title" id="chart-main-title">📈 Load Curve Telemetry vs Rated Capacity</h3>
+                            <p class="card-subtitle">Hourly kVA, Active kW, Voltage & Power Factor tracking</p>
+                        </div>
+                        
+                        <div class="chart-controls">
+                            <div class="mini-type-pills" id="live-chart-type-pills">
+                                <button class="mini-pill active" data-type="line" title="Line Chart">📈</button>
+                                <button class="mini-pill" data-type="bar" title="Bar Chart">📊</button>
+                                <button class="mini-pill" data-type="area" title="Area Chart">🌊</button>
+                            </div>
+                            <select id="transformer-select" class="form-control" title="Select Transformer">
+                                <!-- Populated dynamically -->
+                            </select>
+                            <select id="time-window-select" class="form-control" title="Time Window">
+                                <option value="7">Last 7 Days</option>
+                                <option value="14">Last 14 Days</option>
+                                <option value="30" selected>Last 30 Days</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="chart-legend-banner">
+                        <div class="legend-item"><span class="legend-dot normal"></span> Normal Zone (&lt;90%)</div>
+                        <div class="legend-item"><span class="legend-dot caution"></span> Caution Band (90% - 100%)</div>
+                        <div class="legend-item"><span class="legend-dot trip"></span> Overload / Trip Limit (&gt;100%)</div>
+                    </div>
+
+                    <div class="chart-wrapper">
+                        <canvas id="loadChart"></canvas>
+                    </div>
+
+                    <div class="secondary-chart-strip">
+                        <div class="mini-chart-box">
+                            <div class="mini-chart-header">
+                                <span>Secondary Line Voltage (V)</span>
+                                <strong id="current-v-val">415.0 V</strong>
+                            </div>
+                            <div class="mini-chart-canvas-box">
+                                <canvas id="voltageMiniChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="mini-chart-box">
+                            <div class="mini-chart-header">
+                                <span>Operating Power Factor</span>
+                                <strong id="current-pf-val">0.94</strong>
+                            </div>
+                            <div class="mini-chart-canvas-box">
+                                <canvas id="pfMiniChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: AI Natural Language Query Assistant -->
+                <div class="workspace-card ai-panel">
+                    <div class="card-header">
+                        <div class="brand-group">
+                            <div class="ai-sparkle">🤖</div>
+                            <div>
+                                <h3 class="card-title">Ask Your Grid AI</h3>
+                                <p class="card-subtitle">Text-to-SQL + ChromaDB RAG Engine</p>
+                            </div>
+                        </div>
+                        <span class="llm-model-badge">Groq LLaMA-3.3 70B</span>
+                    </div>
+
+                    <!-- Sample Question Chips -->
+                    <div class="sample-chips-container">
+                        <span class="chips-label">💡 Sample Questions:</span>
+                        <div class="chips-scroll">
+                            <button class="chip" data-question="Which transformer had the highest load yesterday?">Highest load yesterday</button>
+                            <button class="chip" data-question="Show me all overload events this week">Overload events this week</button>
+                            <button class="chip" data-question="Which line trips most often?">Which line trips most?</button>
+                            <button class="chip" data-question="Is DT-102 (MSEDCL Pune) currently near capacity?">Is DT-102 near capacity?</button>
+                            <button class="chip" data-question="Why did DT-104 (TANGEDCO Chennai) trip?">Why did DT-104 trip?</button>
+                        </div>
+                    </div>
+
+                    <!-- Query Input Box -->
+                    <div class="query-input-wrapper">
+                        <input type="text" id="query-input" placeholder="Ask a question about load, events, or maintenance logs..." autocomplete="off">
+                        <button id="submit-query-btn" class="btn-primary">
+                            <span>Ask AI</span>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                        </button>
+                    </div>
+
+                    <!-- AI Response Card -->
+                    <div class="ai-response-area" id="ai-response-area">
+                        <div class="ai-idle-state" id="ai-idle-state">
+                            <div class="idle-icon">⚡</div>
+                            <p>Ask any question in plain English.<br><small>The system will safely generate read-only SQL queries or search Indian DISCOM maintenance logs via semantic vector search.</small></p>
+                        </div>
+
+                        <div class="ai-loading-state hidden" id="ai-loading-state">
+                            <div class="spinner"></div>
+                            <p>Translating query via Text-to-SQL & ChromaDB RAG...</p>
+                        </div>
+
+                        <div class="ai-result-box hidden" id="ai-result-box">
+                            <div class="ai-answer-header">
+                                <span class="ai-badge">AI EXPLANATION</span>
+                            </div>
+                            <div class="ai-answer-text" id="ai-answer-text"></div>
+
+                            <!-- Result Tabs: Station Graph (Default Active) | Generated SQL | Maintenance Logs -->
+                            <div class="transparency-tabs">
+                                <button class="tab-btn active" data-tab="graph-tab" id="tab-btn-graph">📈 Station Graph</button>
+                                <button class="tab-btn" data-tab="sql-tab" id="tab-btn-sql">🔍 Generated SQL</button>
+                                <button class="tab-btn" data-tab="sources-tab" id="tab-btn-sources">📄 Maintenance Context</button>
+                            </div>
+
+                            <!-- Tab 1 (Default): Station Telemetry Graph -->
+                            <div class="tab-content active" id="graph-tab">
+                                <div class="ai-station-card" id="ai-station-card">
+                                    <div class="ai-station-header">
+                                        <div>
+                                            <div class="ai-station-name" id="ai-station-name">DT-101 (BESCOM Bangalore)</div>
+                                            <div class="ai-station-sub" id="ai-station-sub">📍 Koramangala 66/11kV • Line-11kV-A</div>
+                                        </div>
+                                        <div class="ai-station-header-right">
+                                            <span class="status-badge normal" id="ai-station-status-badge">🟢 Normal</span>
+                                            <button id="ai-station-focus-btn" class="btn-focus-station" title="Switch main dashboard to this station">
+                                                ⚡ Focus Station
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Quick Stat Badges -->
+                                    <div class="ai-station-stats-strip">
+                                        <div class="ai-stat-pill">
+                                            <span>Rating</span>
+                                            <strong id="ai-stat-rating">500 kVA</strong>
+                                        </div>
+                                        <div class="ai-stat-pill">
+                                            <span>Current Load</span>
+                                            <strong id="ai-stat-current">412.5 kVA</strong>
+                                        </div>
+                                        <div class="ai-stat-pill">
+                                            <span>Peak (48h)</span>
+                                            <strong id="ai-stat-peak">485.0 kVA</strong>
+                                        </div>
+                                        <div class="ai-stat-pill">
+                                            <span>Utilization</span>
+                                            <strong id="ai-stat-util">82.5%</strong>
+                                        </div>
+                                    </div>
+
+                                    <!-- Station Canvas -->
+                                    <div class="ai-chart-wrapper">
+                                        <canvas id="aiStationChart"></canvas>
+                                    </div>
+
+                                    <div class="ai-chart-legend">
+                                        <span class="ai-leg-item"><span class="leg-dot leg-kva"></span> Load (kVA)</span>
+                                        <span class="ai-leg-item"><span class="leg-dot leg-kw"></span> Active Power (kW)</span>
+                                        <span class="ai-leg-item"><span class="leg-dot leg-caution"></span> 90% Caution</span>
+                                        <span class="ai-leg-item"><span class="leg-dot leg-limit"></span> 100% Rated Limit</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tab 2: SQL Query -->
+                            <div class="tab-content" id="sql-tab">
+                                <pre class="sql-code-block"><code id="sql-query-display">-- No SQL generated</code></pre>
+                            </div>
+
+                            <!-- Tab 3: ChromaDB Sources -->
+                            <div class="tab-content" id="sources-tab">
+                                <div id="sources-container" class="sources-list">
+                                    <p class="no-sources-text">No narrative maintenance logs referenced.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Historical Events & Alerts Log Table -->
+            <section class="section-container events-section">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">📋 Protection Relay & Overload Event Log</h2>
+                        <p class="section-description">Chronological log of threshold triggers, simulated auto-trips, and operator resets</p>
+                    </div>
+                    <div class="event-filter-pills" id="event-filter-container">
+                        <button class="filter-pill active" data-filter="all">All Events</button>
+                        <button class="filter-pill" data-filter="overload">🚨 Overloads</button>
+                        <button class="filter-pill" data-filter="auto_trip">⚡ Auto-Trips</button>
+                        <button class="filter-pill" data-filter="near_capacity">⚠️ Near Capacity</button>
+                        <button class="filter-pill" data-filter="reset">🔄 Resets</button>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="events-table" id="events-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Timestamp</th>
+                                <th>Transformer Name</th>
+                                <th>Feeder Line</th>
+                                <th>Event Classification</th>
+                                <th>Threshold</th>
+                                <th>Measured kVA</th>
+                                <th>Event Description & Diagnostics</th>
+                            </tr>
+                        </thead>
+                        <tbody id="events-tbody">
+                            <tr><td colspan="8" class="text-center">Loading event logs...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- ====================================================================
+             VIEW: DYNAMIC CHARTS & ADVANCED VISUAL ANALYTICS DASHBOARDS
+             ==================================================================== -->
+        <div id="view-dynamic" class="view-section hidden">
+            
+            <!-- Dynamic Dashboard Toolbar -->
+            <section class="section-container dynamic-toolbar-section">
+                <div class="dynamic-toolbar">
+                    <div class="dynamic-toolbar-left">
+                        <div class="toolbar-title-group">
+                            <h2 class="section-title">📊 Dynamic Visual Analytics & Multi-Grid Dashboards</h2>
+                            <p class="section-description">Interactive multi-metric visualizers, hourly load curves, diurnal peak filters, radar health matrices & real-time telemetry streaming</p>
+                        </div>
+                    </div>
+                    <div class="dynamic-toolbar-right">
+                        <!-- Live Simulation Stream Toggle -->
+                        <div class="sim-toggle-wrapper">
+                            <button id="dynamic-sim-toggle" class="btn-sim-toggle" data-active="false" title="Toggle Real-Time Animated Telemetry Simulation">
+                                <span class="sim-pulse-dot"></span>
+                                <span id="sim-toggle-text">Start Live Telemetry Stream</span>
+                            </button>
+                        </div>
+
+                        <!-- Time Horizon Selector (Hours & Days) -->
+                        <div class="horizon-pills" id="dynamic-horizon-container">
+                            <span class="horizon-label">⏱️ Range:</span>
+                            <button class="horizon-pill" data-hours="1" title="Last 1 Hour">1h</button>
+                            <button class="horizon-pill" data-hours="6" title="Last 6 Hours (Shift View)">6h</button>
+                            <button class="horizon-pill" data-hours="12" title="Last 12 Hours (Half-Day)">12h</button>
+                            <button class="horizon-pill" data-hours="24" title="Last 24 Hours (Full Day)">24h</button>
+                            <button class="horizon-pill" data-hours="48" title="Last 48 Hours">48h</button>
+                            <button class="horizon-pill active" data-days="7" title="Past 7 Days">7d</button>
+                            <button class="horizon-pill" data-days="14" title="Past 14 Days">14d</button>
+                            <button class="horizon-pill" data-days="30" title="Past 30 Days">30d</button>
+                        </div>
+
+                        <!-- Export Buttons -->
+                        <div class="export-btn-group">
+                            <button id="export-chart-png-btn" class="btn-secondary" title="Export Master Visualizer as High-Res PNG Image">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Save PNG
+                            </button>
+                            <button id="export-grid-csv-btn" class="btn-secondary" title="Export Grid Dataset as CSV">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                CSV Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hour-of-Day Diurnal Filter & Slider Bar -->
+                <div class="dynamic-hour-filter-bar">
+                    <div class="hour-filter-left">
+                        <span class="hour-filter-title">🕒 Hour of Day Filter:</span>
+                        <div class="hour-shift-pills" id="dynamic-hour-shift-pills">
+                            <button class="hour-pill active" data-filter="all">All 24 Hours</button>
+                            <button class="hour-pill" data-filter="morning" data-start="6" data-end="10">🌅 Morning Peak (06:00-10:00)</button>
+                            <button class="hour-pill" data-filter="solar" data-start="10" data-end="16">☀️ Solar Midday (10:00-16:00)</button>
+                            <button class="hour-pill" data-filter="evening" data-start="18" data-end="22">🌆 Evening Peak (18:00-22:00)</button>
+                            <button class="hour-pill" data-filter="night" data-start="22" data-end="6">🌙 Night Base (22:00-06:00)</button>
+                            <button class="hour-pill" data-filter="custom">🎛️ Custom Hour Range</button>
+                        </div>
+                    </div>
+                    <div class="hour-slider-wrapper" id="hour-slider-controls">
+                        <span class="hour-range-badge" id="hour-range-display">Window: 00:00 – 23:00 IST</span>
+                        <div class="hour-range-inputs">
+                            <label class="hour-range-label">From: <input type="number" id="hour-start-input" min="0" max="23" value="0" class="hour-number-input">h</label>
+                            <input type="range" id="hour-start-slider" min="0" max="23" value="0" class="hour-slider" title="Start Hour">
+                            <label class="hour-range-label">To: <input type="number" id="hour-end-input" min="0" max="23" value="23" class="hour-number-input">h</label>
+                            <input type="range" id="hour-end-slider" min="0" max="23" value="23" class="hour-slider" title="End Hour">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dynamic Master Visualizer Panel -->
+            <div class="workspace-card dynamic-hero-card">
+                <div class="card-header flex-wrap">
+                    <div>
+                        <h3 class="card-title" id="dynamic-master-title">📈 Dynamic Multi-Station Load Visualizer</h3>
+                        <p class="card-subtitle" id="dynamic-master-subtitle">Comparative telemetry across 5 Indian DISCOM DTs</p>
+                    </div>
+
+                    <!-- Dynamic Controls: Metric Selector & Chart Type Switcher -->
+                    <div class="dynamic-controls-cluster">
+                        <!-- Metric Selector -->
+                        <div class="metric-select-pills" id="dynamic-metric-pills">
+                            <button class="metric-pill active" data-metric="kva">⚡ Load (kVA)</button>
+                            <button class="metric-pill" data-metric="kw">💡 Active kW</button>
+                            <button class="metric-pill" data-metric="voltage">🔌 Voltage (V)</button>
+                            <button class="metric-pill" data-metric="pf">🎯 Power Factor</button>
+                        </div>
+
+                        <!-- Chart Type Switcher -->
+                        <div class="chart-type-pills" id="dynamic-chart-type-pills">
+                            <button class="type-pill active" data-type="line" title="Line Chart">📈 Line</button>
+                            <button class="type-pill" data-type="bar" title="Bar Chart">📊 Bar</button>
+                            <button class="type-pill" data-type="area" title="Smooth Area Chart">🌊 Area</button>
+                            <button class="type-pill" data-type="radar" title="Radar Spider Chart">🎯 Radar</button>
+                            <button class="type-pill" data-type="polarArea" title="Polar Area Chart">🌐 Polar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Transformers Filter Bar -->
+                <div class="transformer-filter-toggles" id="dynamic-transformer-toggles">
+                    <!-- Populated dynamically: Bangalore, Pune, Delhi, Chennai, Noida toggle pills -->
+                </div>
+
+                <div class="chart-wrapper master-chart-wrapper">
+                    <canvas id="dynamicMasterChart"></canvas>
+                </div>
+            </div>
+
+            <!-- NEW: 24-Hour Diurnal Profile & Hourly Heatmap Multi-Grid Analytics -->
+            <div class="workspace-card diurnal-analytics-card">
+                <div class="card-header flex-wrap">
+                    <div>
+                        <h3 class="card-title">⏱️ 24-Hour Diurnal Load Curve & Hourly Profile Matrix</h3>
+                        <p class="card-subtitle">Aggregated hour-by-hour (00:00 to 23:00 IST) load curves, peak demand detection, and solar vs evening surge analysis</p>
+                    </div>
+                    <div class="diurnal-metric-pills" id="diurnal-metric-pills">
+                        <button class="metric-pill active" data-metric="avg_kva">⚡ Average kVA</button>
+                        <button class="metric-pill" data-metric="max_kva">🔥 Peak Max kVA</button>
+                        <button class="metric-pill" data-metric="avg_kw">💡 Active kW</button>
+                        <button class="metric-pill" data-metric="avg_voltage">🔌 Voltage (V)</button>
+                        <button class="metric-pill" data-metric="avg_pf">🎯 Power Factor</button>
+                    </div>
+                </div>
+
+                <!-- Diurnal Highlights Bar -->
+                <div class="diurnal-kpi-row" id="diurnal-kpi-row">
+                    <div class="diurnal-kpi-item">
+                        <span class="diurnal-kpi-label">🌆 All-India Evening Peak:</span>
+                        <strong class="diurnal-kpi-val" id="diurnal-peak-hour">19:00 - 21:00 IST</strong>
+                    </div>
+                    <div class="diurnal-kpi-item">
+                        <span class="diurnal-kpi-label">☀️ Solar Absorption Surge:</span>
+                        <strong class="diurnal-kpi-val" id="diurnal-solar-window">12:00 - 15:00 IST</strong>
+                    </div>
+                    <div class="diurnal-kpi-item">
+                        <span class="diurnal-kpi-label">🌙 Base Load Low:</span>
+                        <strong class="diurnal-kpi-val" id="diurnal-low-hour">03:00 - 05:00 IST</strong>
+                    </div>
+                    <div class="diurnal-kpi-item">
+                        <span class="diurnal-kpi-label">⚡ Highest Peak DT:</span>
+                        <strong class="diurnal-kpi-val" id="diurnal-highest-dt">UPPCL Noida (DT-105)</strong>
+                    </div>
+                </div>
+
+                <div class="chart-wrapper diurnal-chart-wrapper">
+                    <canvas id="diurnalHourlyChart"></canvas>
+                </div>
+
+                <!-- 24-Hour Hourly Grid Matrix / Heatmap Table -->
+                <div class="diurnal-matrix-container">
+                    <h4 class="matrix-title">📊 24-Hour Hourly Load Heatmap (00:00 – 23:00 IST)</h4>
+                    <div class="table-responsive">
+                        <table class="diurnal-table" id="diurnal-heatmap-table">
+                            <thead>
+                                <tr>
+                                    <th>Substation / DT</th>
+                                    <th>Rating</th>
+                                    <!-- Hours 00 to 23 populated dynamically -->
+                                    <th>00</th><th>01</th><th>02</th><th>03</th><th>04</th><th>05</th>
+                                    <th>06</th><th>07</th><th>08</th><th>09</th><th>10</th><th>11</th>
+                                    <th>12</th><th>13</th><th>14</th><th>15</th><th>16</th><th>17</th>
+                                    <th>18</th><th>19</th><th>20</th><th>21</th><th>22</th><th>23</th>
+                                </tr>
+                            </thead>
+                            <tbody id="diurnal-heatmap-tbody">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Pie Charts & Doughnut Distribution Grid -->
+            <section class="section-container" style="padding-left: 0; padding-right: 0;">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">🥧 Dynamic Pie & Doughnut Visual Breakdown</h2>
+                        <p class="section-description">Interactive proportional distribution across National Grids, Generation Mix, Incidents, and DISCOM Load Shares</p>
+                    </div>
+                </div>
+
+                <div class="pie-dashboard-grid">
+                    
+                    <!-- Pie Chart 1: All-India Regional Demand Breakdown -->
+                    <div class="workspace-card pie-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">🥧 Regional Demand Share</h3>
+                                <p class="card-subtitle">Grid-India 5 Regional Grids (MW & %)</p>
+                            </div>
+                            <div class="card-type-toggle">
+                                <button class="btn-icon-toggle active" data-chart="regionalPie" data-type="doughnut" title="Doughnut View">🍩</button>
+                                <button class="btn-icon-toggle" data-chart="regionalPie" data-type="pie" title="Pie View">🥧</button>
+                                <button class="btn-icon-toggle" data-chart="regionalPie" data-type="polarArea" title="Polar Area View">🌐</button>
+                            </div>
+                        </div>
+                        <div class="pie-chart-wrapper">
+                            <canvas id="regionalPieChart"></canvas>
+                        </div>
+                        <div class="pie-stats-footer" id="regional-pie-footer">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Pie Chart 2: Fuel Mix & Renewable Energy Distribution -->
+                    <div class="workspace-card pie-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">🥧 Generation & Fuel Mix</h3>
+                                <p class="card-subtitle">Coal Thermal, Solar PV, Wind, Hydro, Nuclear & Gas</p>
+                            </div>
+                            <div class="card-type-toggle">
+                                <button class="btn-icon-toggle active" data-chart="generationPie" data-type="doughnut" title="Doughnut View">🍩</button>
+                                <button class="btn-icon-toggle" data-chart="generationPie" data-type="pie" title="Pie View">🥧</button>
+                                <button class="btn-icon-toggle" data-chart="generationPie" data-type="polarArea" title="Polar Area View">🌐</button>
+                            </div>
+                        </div>
+                        <div class="pie-chart-wrapper">
+                            <canvas id="generationMixPieChart"></canvas>
+                        </div>
+                        <div class="pie-stats-footer" id="generation-pie-footer">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Pie Chart 3: Grid Protection Events Breakdown -->
+                    <div class="workspace-card pie-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">🥧 Protection Incidents</h3>
+                                <p class="card-subtitle">Trips, Overloads, Near-Capacity & Resets</p>
+                            </div>
+                            <div class="card-type-toggle">
+                                <button class="btn-icon-toggle active" data-chart="incidentPie" data-type="doughnut" title="Doughnut View">🍩</button>
+                                <button class="btn-icon-toggle" data-chart="incidentPie" data-type="pie" title="Pie View">🥧</button>
+                                <button class="btn-icon-toggle" data-chart="incidentPie" data-type="polarArea" title="Polar Area View">🌐</button>
+                            </div>
+                        </div>
+                        <div class="pie-chart-wrapper">
+                            <canvas id="incidentPieChart"></canvas>
+                        </div>
+                        <div class="pie-stats-footer" id="incident-pie-footer">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Pie Chart 4: DISCOM Substation Load Contribution Share -->
+                    <div class="workspace-card pie-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">🥧 DISCOM Load Share</h3>
+                                <p class="card-subtitle">Real-time load split across 5 DISCOMs</p>
+                            </div>
+                            <div class="card-type-toggle">
+                                <button class="btn-icon-toggle active" data-chart="loadSharePie" data-type="doughnut" title="Doughnut View">🍩</button>
+                                <button class="btn-icon-toggle" data-chart="loadSharePie" data-type="pie" title="Pie View">🥧</button>
+                                <button class="btn-icon-toggle" data-chart="loadSharePie" data-type="polarArea" title="Polar Area View">🌐</button>
+                            </div>
+                        </div>
+                        <div class="pie-chart-wrapper">
+                            <canvas id="loadSharePieChart"></canvas>
+                        </div>
+                        <div class="pie-stats-footer" id="load-share-pie-footer">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- Deep-Dive Analytics Row: Radar Health Matrix & Capacity Utilization Bars -->
+            <div class="workspace-grid dynamic-secondary-grid">
+                
+                <!-- Left: Multi-Dimension Health & Performance Radar Matrix -->
+                <div class="workspace-card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">🎯 Substation Health & Reliability Radar</h3>
+                            <p class="card-subtitle">5-Axis Score: Loading Margin, Power Factor, Voltage Regulation, Thermal Health, Uptime</p>
+                        </div>
+                        <select id="radar-transformer-select" class="form-control">
+                            <option value="all">Compare All 5 DISCOMs</option>
+                            <!-- Transformer options populated dynamically -->
+                        </select>
+                    </div>
+
+                    <div class="chart-wrapper radar-chart-wrapper">
+                        <canvas id="healthRadarChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Right: Capacity vs Peak vs Instantaneous Load Grouped Bar -->
+                <div class="workspace-card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">📊 Capacity vs Peak vs Real-time Load</h3>
+                            <p class="card-subtitle">Nameplate Rating vs Peak Measured vs Instantaneous kVA</p>
+                        </div>
+                        <div class="chart-sort-controls">
+                            <button class="sort-btn active" data-sort="id">Default</button>
+                            <button class="sort-btn" data-sort="load">By Load</button>
+                            <button class="sort-btn" data-sort="util">By Util %</button>
+                        </div>
+                    </div>
+
+                    <div class="chart-wrapper">
+                        <canvas id="capacityGroupedBarChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- ====================================================================
+             VIEW 2: 30-DAY DAY-BY-DAY HISTORICAL EXPLORER
+             ==================================================================== -->
+        <div id="view-history" class="view-section hidden">
+            
+            <!-- Date Navigator Bar -->
+            <section class="section-container day-navigator-section">
+                <div class="day-nav-bar">
+                    <div class="day-nav-title">
+                        <h2>📅 30-Day Historical Playback & Daily Breakdown</h2>
+                        <p class="section-description">Step through each day of the past month to inspect 24-hour load curves, peak demands, and incidents</p>
+                    </div>
+
+                    <div class="day-picker-controls">
+                        <button id="prev-day-btn" class="btn-secondary">◀ Previous Day</button>
+                        <select id="day-select-dropdown" class="form-control day-select-dropdown">
+                            <!-- Populated with all 30 dates -->
+                        </select>
+                        <button id="next-day-btn" class="btn-secondary">Next Day ▶</button>
+                    </div>
+                </div>
+
+                <!-- Timeline Slider -->
+                <div class="timeline-slider-box">
+                    <label for="timeline-range-slider" class="timeline-label">Timeline Slider (Day 1 to Day 30):</label>
+                    <input type="range" id="timeline-range-slider" min="0" max="30" value="30" class="timeline-slider">
+                    <div class="timeline-dates-labels">
+                        <span id="slider-start-date">Day 1</span>
+                        <span id="slider-current-date" class="slider-current-tag">Selected Day</span>
+                        <span id="slider-end-date">Day 30 (Today)</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Day Summary KPI Cards -->
+            <div class="daily-kpi-grid">
+                <div class="metric-card">
+                    <div class="metric-icon-box blue-accent">⚡</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Daily Energy Delivered</span>
+                        <h3 class="metric-value" id="daily-kpi-energy">-- kWh</h3>
+                        <span class="metric-subtext" id="daily-kpi-mwh">-- MWh</span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon-box amber-accent">🔥</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Daily Peak Demand</span>
+                        <h3 class="metric-value" id="daily-kpi-peak">-- kVA</h3>
+                        <span class="metric-subtext" id="daily-kpi-peak-source">Evaluating peak load</span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon-box red-accent">🚨</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Protection Alerts on Date</span>
+                        <h3 class="metric-value" id="daily-kpi-alerts">0 Events</h3>
+                        <span class="metric-subtext" id="daily-kpi-alerts-sub">No trips on this date</span>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon-box purple-accent">📝</div>
+                    <div class="metric-info">
+                        <span class="metric-label">Maintenance Logs on Date</span>
+                        <h3 class="metric-value" id="daily-kpi-logs">0 Records</h3>
+                        <span class="metric-subtext" id="daily-kpi-logs-sub">Routine grid ops</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Day Visualizations: 24-Hour Profile & 5-Transformer Comparison -->
+            <div class="workspace-grid">
+                
+                <!-- Left: 24-Hour Hour-by-Hour Curve -->
+                <div class="workspace-card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title" id="daily-chart-title">📈 24-Hour Hourly Load Curve for Selected Day</h3>
+                            <p class="card-subtitle">Diurnal cycle tracking (00:00 to 23:00)</p>
+                        </div>
+                        <select id="daily-transformer-select" class="form-control">
+                            <!-- Populated with transformers -->
+                        </select>
+                    </div>
+
+                    <div class="chart-wrapper">
+                        <canvas id="daily24hChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Right: 5-Transformer Peak Load Comparison Bar Chart -->
+                <div class="workspace-card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">📊 Multi-Transformer Peak Comparison</h3>
+                            <p class="card-subtitle">Peak kVA vs Rated Capacity across all 5 Indian DISCOM DTs</p>
+                        </div>
+                    </div>
+
+                    <div class="chart-wrapper">
+                        <canvas id="dailyComparisonBarChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Day Incident & Maintenance Briefing Card -->
+            <section class="section-container">
+                <div class="section-header">
+                    <div>
+                        <h3 class="section-title">📝 Day Event Log & Incident Briefing</h3>
+                        <p class="section-description">Detailed incident logs and protection triggers recorded on this date</p>
+                    </div>
+                </div>
+                
+                <div id="daily-briefing-container" class="daily-briefing-box">
+                    <div class="no-events-box">No critical protection trips recorded on this date. All transformers operated within normal threshold margins.</div>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- ====================================================================
+             VIEW 3: ALL-INDIA NATIONAL GRID TELEMETRY
+             ==================================================================== -->
+        <div id="view-national" class="view-section hidden">
+            
+            <section class="section-container">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">🇮🇳 Power System Operation Corporation (Grid-India) Live Feeds</h2>
+                        <p class="section-description">National power dispatch telemetry across Northern, Western, Southern, Eastern, and North-Eastern Regional Grids</p>
+                    </div>
+                    <div class="live-pill">
+                        <span class="pulse-dot"></span>
+                        <span>GRID OPERATING FREQUENCY: 50.00 Hz</span>
+                    </div>
+                </div>
+
+                <div class="national-grid-cards">
+                    <div class="nat-card">
+                        <span class="nat-region">Western Regional Grid (WR)</span>
+                        <h3 class="nat-demand" id="wr-demand-val">76,800 MW</h3>
+                        <p class="nat-desc">Maharashtra (MSEDCL), Gujarat, MP, Chhattisgarh</p>
+                    </div>
+
+                    <div class="nat-card">
+                        <span class="nat-region">Northern Regional Grid (NR)</span>
+                        <h3 class="nat-demand" id="nr-demand-val">67,200 MW</h3>
+                        <p class="nat-desc">Delhi (BSES), UP (UPPCL), Punjab, Haryana, Rajasthan</p>
+                    </div>
+
+                    <div class="nat-card">
+                        <span class="nat-region">Southern Regional Grid (SR)</span>
+                        <h3 class="nat-demand" id="sr-demand-val">57,600 MW</h3>
+                        <p class="nat-desc">Karnataka (BESCOM), Tamil Nadu (TANGEDCO), AP, Telangana, Kerala</p>
+                    </div>
+
+                    <div class="nat-card">
+                        <span class="nat-region">Eastern Regional Grid (ER)</span>
+                        <h3 class="nat-demand" id="er-demand-val">31,200 MW</h3>
+                        <p class="nat-desc">West Bengal, Odisha, Bihar, Jharkhand</p>
+                    </div>
+
+                    <div class="nat-card">
+                        <span class="nat-region">North-Eastern Grid (NER)</span>
+                        <h3 class="nat-demand" id="ner-demand-val">7,200 MW</h3>
+                        <p class="nat-desc">Assam, Meghalaya, Tripura, Manipur, Nagaland, Mizoram</p>
+                    </div>
+                </div>
+
+                <div class="national-stats-strip">
+                    <div class="stat-box">
+                        <span class="stat-label">Total All-India Peak Demand</span>
+                        <h2 class="stat-value" id="nat-total-demand">240,000 MW (240.0 GW)</h2>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Total Green Energy Injection</span>
+                        <h2 class="stat-value text-green" id="nat-total-re">83,000 MW (34.5% Share)</h2>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Grid Frequency Compliance</span>
+                        <h2 class="stat-value text-cyan">IEGC Standard 49.90 - 50.05 Hz</h2>
+                    </div>
+                </div>
+
+                <!-- National Grid Visual Breakdown (Pie & Generation Mix) -->
+                <div class="workspace-grid dynamic-secondary-grid" style="margin-top: 24px;">
+                    <div class="workspace-card pie-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">🥧 National Regional Demand Share</h3>
+                                <p class="card-subtitle">All-India 5 Synced Synchronous AC Grids</p>
+                            </div>
+                        </div>
+                        <div class="pie-chart-wrapper">
+                            <canvas id="natRegionalPieChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="workspace-card pie-card">
+                        <div class="card-header">
+                            <div>
+                                <h3 class="card-title">🥧 National Generation Fuel & Green Energy Mix</h3>
+                                <p class="card-subtitle">Thermal, Solar, Wind, Hydro, Nuclear & Gas Dispatched</p>
+                            </div>
+                        </div>
+                        <div class="pie-chart-wrapper">
+                            <canvas id="natGreenMixPieChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <div class="footer-container">
+            <p><strong>ElectroRAG Engine</strong> — Indian DISCOM Electrical Grid Monitoring & Text-to-SQL + ChromaDB RAG System</p>
+            <p><small>Built with FastAPI • SQLite • ChromaDB • Groq LLaMA-3.3 • Streamlit • Vanilla HTML/CSS/JS</small></p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
